@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SALIN-C Studio — Web IDE Prototype</title>
+<style>
+:root{--bg:#0b1020;--panel:#111a2e;--panel2:#0d1527;--line:#25324a;--text:#e7edf7;--muted:#9aa9c2;--blue:#69a7ff;--green:#52d6a1;--red:#ff7b86;--purple:#c2a2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif}
+header{height:auto;min-height:68px;padding:14px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#0e1729}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2879d9,#865bd9);display:grid;place-items:center;font-weight:900;font-size:17px}.brand h1{font-size:17px;margin:0;letter-spacing:.3px}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:1.3px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button{border:1px solid var(--line);background:#1a2740;color:var(--text);padding:9px 14px;border-radius:8px;font-weight:650;cursor:pointer}button:hover{filter:brightness(1.15)}button.primary{background:#2468c7;border-color:#397fda}button.ghost{background:transparent}.status{color:var(--green);font-size:12px;margin-right:8px}
+main{max-width:1500px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.panel-head{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-head h2{font-size:12px;letter-spacing:1px;margin:0;color:#c7d4e8}.hint{font-size:11px;color:var(--muted)}
+.editor-wrap{display:flex;min-height:450px;background:#0c1425}.gutter{width:42px;padding:16px 9px;color:#657590;text-align:right;white-space:pre;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none;border-right:1px solid #1c2940}.editor{width:100%;resize:vertical;min-height:450px;border:0;outline:0;background:transparent;color:#dce8fa;padding:16px;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4;white-space:pre;overflow:auto}
+.leftcol,.rightcol{display:flex;flex-direction:column;gap:14px}.console{height:175px;padding:14px;background:#0b1322;overflow:auto;font:13px/1.65 ui-monospace,monospace;white-space:pre-wrap}.console .success{color:var(--green)}.console .error{color:var(--red)}.console .muted{color:var(--muted)}
+.tabs{display:flex;gap:6px}.tab{padding:6px 10px;font-size:11px;border-radius:7px;background:transparent;color:var(--muted);border:1px solid transparent}.tab.active{color:#fff;background:#253653;border-color:#38527b}
+.representation{min-height:300px;max-height:480px;overflow:auto;padding:14px;background:#0b1322;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#cfe0f7}
+.note{padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.info{grid-column:1/-1;color:var(--muted);font-size:12px;padding:2px 4px}
+@media(max-width:900px){main{grid-template-columns:1fr}.editor-wrap,.editor{min-height:350px}.info{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">S</div><div><h1>SALIN-C Studio</h1><small>FILIPINO-INSPIRED C-LIKE WEB PROGRAMMING ENVIRONMENT</small></div></div>
+ <div class="actions"><span class="status" id="status">● Ready</span><button class="ghost" id="reset">Reset</button><button class="primary" id="run">▶ Run Program</button></div>
+</header>
+<main>
+ <section class="leftcol">
+  <div class="panel">
+   <div class="panel-head"><h2>01 — CODE EDITOR AREA</h2><span class="hint">main.sal · SALIN-C</span></div>
+   <div class="editor-wrap"><div class="gutter" id="gutter">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><textarea class="editor" id="code" spellcheck="false" aria-label="SALIN-C source editor">buong main() {
+    buong edad = 20;
+
+    kung (edad >= 18) {
+        isulat("Maaari nang bumoto");
+    } kung_hindi {
+        isulat("Hindi pa maaaring bumoto");
+    }
+
+    isulat("Maligayang pag-aaral ng SALIN-C!");
+    ibalik 0;
+}</textarea></div>
+   <div class="note">Prototype supports a beginner subset: buong integer declarations, isulat(...), kung / kung_hindi, comparisons, and ibalik. Use the sample program to get started.</div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h2>02 — OUTPUT AREA</h2><span class="hint" id="runstate">Waiting for execution</span></div>
+   <div class="console" id="output"><span class="muted">Run your SALIN-C program to see its output here.</span></div>
+  </div>
+ </section>
+ <section class="rightcol">
+  <div class="panel">
+   <div class="panel-head"><h2>03 — ASSEMBLY / BINARY / HEX AREA</h2></div>
+   <div class="panel-head" style="border:0;padding-top:8px">
+    <div class="tabs">
+     <button class="tab active" data-view="asm">Assembly</button>
+     <button class="tab" data-view="bin">Binary</button>
+     <button class="tab" data-view="hex">Hex</button>
+    </div>
+    <span class="hint" id="reprlabel">Educational pseudo-assembly</span>
+   </div>
+   <div class="representation" id="representation">Compile or run a program to inspect its educational code representation.</div>
+   <div class="note" id="reprnote">Important: this prototype displays illustrative pseudo-assembly. Binary and Hex tabs show the UTF-8 bytes of that pseudo-assembly text—not native CPU machine code. A production compiler backend (such as Clang/LLVM targeting WebAssembly or a selected CPU) is required for real assembly and machine-code bytes.</div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h2>LANGUAGE QUICK REFERENCE</h2></div>
+   <div style="padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">
+    <div><b style="color:var(--blue)">buong</b><div class="hint">integer type</div></div>
+    <div><b style="color:var(--blue)">lutang</b><div class="hint">floating-point type</div></div>
+    <div><b style="color:var(--blue)">kung</b><div class="hint">if condition</div></div>
+    <div><b style="color:var(--blue)">kung_hindi</b><div class="hint">else branch</div></div>
+    <div><b style="color:var(--blue)">habang</b><div class="hint">while loop (planned)</div></div>
+    <div><b style="color:var(--blue)">isulat()</b><div class="hint">print output</div></div>
+    <div><b style="color:var(--blue)">basahin()</b><div class="hint">read input (planned)</div></div>
+    <div><b style="color:var(--blue)">ibalik</b><div class="hint">return value</div></div>
+   </div>
+  </div>
+ </section>
+ <div class="info">SALIN-C is a proposed language prototype. Its syntax, grammar, compiler behavior, and supported features should be formally specified and tested before production or academic evaluation.</div>
+</main>
+<script>
+const codeEl=document.getElementById('code'), outputEl=document.getElementById('output'), repEl=document.getElementById('representation');
+const statusEl=document.getElementById('status'), runstate=document.getElementById('runstate'), gutter=document.getElementById('gutter');
+let currentView='asm', pseudo='';
+function updateGutter(){const n=codeEl.value.split('\n').length;gutter.textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}
+codeEl.addEventListener('input',updateGutter);updateGutter();
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentView=b.dataset.view;renderRepresentation()}));
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderRepresentation(){
+ if(!pseudo){repEl.textContent='Run a program first to generate its educational code representation.';return}
+ if(currentView==='asm'){document.getElementById('reprlabel').textContent='Educational pseudo-assembly';repEl.textContent=pseudo;return}
+ const bytes=new TextEncoder().encode(pseudo);
+ if(currentView==='bin'){document.getElementById('reprlabel').textContent='UTF-8 binary bytes';repEl.textContent=Array.from(bytes,b=>b.toString(2).padStart(8,'0')).join(' ')}
+ else{document.getElementById('reprlabel').textContent='UTF-8 hexadecimal bytes';repEl.textContent=Array.from(bytes,b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ')}
+}
+function makePseudo(src){
+ const lines=['; SALIN-C educational pseudo-assembly','; Generated from the current source program','SECTION .text','GLOBAL main','main:'];
+ const decl=[...src.matchAll(/\bbuong\s+([A-Za-z_]\w*)\s*=\s*(-?\d+)\s*;/g)];
+ decl.forEach((m,i)=>{lines.push(`    MOV ${m[1]}, ${m[2]}    ; declare integer`)});
+ const prints=[...src.matchAll(/isulat\s*\(\s*"([^"]*)"\s*\)\s*;/g)];
+ prints.forEach(m=>lines.push(`    PRINT "${m[1]}"`));
+ if(/\bkung\s*\(/.test(src))lines.push('    CMP condition_operands','    JCC conditional_branch');
+ if(/\bibalik\s+0\s*;/.test(src))lines.push('    MOV RET, 0');
+ lines.push('    HALT');
+ return lines.join('\n')
+}
+function translateAndRun(src){
+ // Deliberately small, constrained interpreter for the prototype; no eval or arbitrary JS execution.
+ let s=src.replace(/\/\/.*$/gm,'').trim();
+ if(!/^\s*buong\s+main\s*\(\s*\)\s*\{[\s\S]*\}\s*$/.test(s))throw Error('Inaasahan ang pangunahing anyo: buong main() { ... }');
+ s=s.replace(/^\s*buong\s+main\s*\(\s*\)\s*\{([\s\S]*)\}\s*$/,'$1');
+ const vars={};let out=[];
+ // Remove declarations first so conditions can refer to them.
+ s=s.replace(/\bbuong\s+([A-Za-z_]\w*)\s*=\s*(-?\d+)\s*;/g,(_,name,val)=>{vars[name]=Number(val);return ''});
+ // Parse simple if/else blocks (one level).
+ const ifMatch=s.match(/\bkung\s*\(([^()]*)\)\s*\{([\s\S]*?)\}\s*(?:kung_hindi\s*\{([\s\S]*?)\})?/);
+ if(ifMatch){
+   const condition=ifMatch[1].trim();
+   const m=condition.match(/^([A-Za-z_]\w*|-?\d+)\s*(===|!==|==|!=|>=|<=|>|<)\s*([A-Za-z_]\w*|-?\d+)$/);
+   if(!m)throw Error('Hindi suportado ang kundisyon. Gumamit ng simpleng paghahambing, halimbawa: edad >= 18.');
+   const val=x=>Object.prototype.hasOwnProperty.call(vars,x)?vars[x]:/^[-]?\d+$/.test(x)?Number(x):undefined;
+   const a=val(m[1]),b=val(m[3]);if(a===undefined||b===undefined)throw Error('May hindi kilalang variable sa kundisyon.');
+   const ops={'===':()=>a===b,'==':()=>a==b,'!==':()=>a!==b,'!=':()=>a!=b,'>':()=>a>b,'<':()=>a<b,'>=':()=>a>=b,'<=':()=>a<=b};
+   const chosen=ops[m[2]]()?ifMatch[2]:(ifMatch[3]||'');
+   s=s.replace(ifMatch[0],'');
+   executePrints(chosen,out);
+ }
+ executePrints(s,out);
+ return out;
+}
+function executePrints(s,out){
+ const re=/isulat\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*;/g;let m;
+ while((m=re.exec(s))!==null)out.push(m[1].replace(/\\"/g,'"').replace(/\\n/g,'\n'));
+ const leftovers=s.replace(re,'').replace(/\bibalik\s+-?\d+\s*;/g,'').replace(/[{}\s;]/g,'');
+ if(leftovers)throw Error('May syntax o statement na hindi pa suportado ng prototype: '+leftovers.slice(0,70));
+}
+document.getElementById('run').addEventListener('click',()=>{
+ const src=codeEl.value;statusEl.textContent='● Processing';statusEl.style.color='var(--blue)';runstate.textContent='Executing...';
+ try{
+   const results=translateAndRun(src);
+   pseudo=makePseudo(src);renderRepresentation();
+   outputEl.innerHTML=(results.length?results.map(x=>'<div class="success">'+esc(x)+'</div>').join(''):'<span class="muted">Walang inilabas na output ang programa.</span>')+'<div class="muted" style="margin-top:10px">Program finished. Prototype interpreter · exit code 0</div>';
+   statusEl.textContent='● Successful';statusEl.style.color='var(--green)';runstate.textContent='Execution completed';
+ }catch(e){
+   outputEl.innerHTML='<div class="error">SALIN-C Error: '+esc(e.message)+'</div>';
+   statusEl.textContent='● Error';statusEl.style.color='var(--red)';runstate.textContent='Execution failed';
+   pseudo='; Compilation / interpretation error\n; '+e.message;renderRepresentation();
+ }
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ codeEl.value='buong main() {\n    buong edad = 20;\n\n    kung (edad >= 18) {\n        isulat("Maaari nang bumoto");\n    } kung_hindi {\n        isulat("Hindi pa maaaring bumoto");\n    }\n\n    isulat("Maligayang pag-aaral ng SALIN-C!");\n    ibalik 0;\n}';
+ outputEl.innerHTML='<span class="muted">Run your SALIN-C program to see its output here.</span>';
+ pseudo='';renderRepresentation();statusEl.textContent='● Ready';statusEl.style.color='var(--green)';runstate.textContent='Waiting for execution';updateGutter();
+});
+</script>
+</body>
+</html>
